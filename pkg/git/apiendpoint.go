@@ -35,6 +35,15 @@ func (f *ForgejoAPIEndpoint) APIEndpoint(host string) string {
 	return fmt.Sprintf("https://%s/api/v1/", host)
 }
 
+// GiteeAPIEndpoint represents an API endpoint for Forgejo.
+type GiteeAPIEndpoint struct {
+}
+
+// APIEndpoint returns the API Forgejo endpoint.
+func (f *GiteeAPIEndpoint) APIEndpoint(host string) string {
+	return fmt.Sprintf("https://%s/api/v5/", host)
+}
+
 // UnknownAPIEndpoint represents an endpoint for unknown or non existed provider. It returns empty string for api endpoint.
 type UnknownAPIEndpoint struct {
 }
@@ -53,6 +62,8 @@ func BuildAPIEndpoint(endpointType string) APIEndpoint {
 		return &GitlabAPIEndpoint{}
 	case "forgejo":
 		return &ForgejoAPIEndpoint{}
+	case "gitee":
+		return &GiteeAPIEndpoint{}
 	default:
 		return &UnknownAPIEndpoint{}
 	}
