@@ -11,18 +11,25 @@ import (
 
 const DefaultBaseURL = "https://gitee.com/api/v5/"
 
-type RequestDataGenerator interface {
-	Validate() error
-	ConstructEndpointUrl(accessToken string) *url.URL
-	MakeRequestData(accessToken string) map[string]string
-	RequestMethod() string
+// authTokenTransport authenticates requests with a Gitee access token.
+// Gitee accepts an access token in the "Authorization: token <token>" header.
+type authTokenTransport struct {
+	token string
+	base  http.RoundTripper
+}
+
+func (t *authTokenTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if t.token == "" {
+		return t.base.RoundTrip(req)
+	}
+	// RoundTripper implementations must not mutate the request they receive.
+	clone := req.Clone(req.Context())
+	clone.Header.Set("Authorization", "token "+t.token)
+	return t.base.RoundTrip(clone)
 }
 
 type Client struct {
 	*github.Client // Drop this one day
-
-	accessToken string
-	client      *http.Client
 
 	BranchesService        *BranchesService
 	RepositoriesService    *MyRepositoriesService
@@ -32,12 +39,32 @@ type Client struct {
 }
 
 type ClientOptions struct {
-	HttpClient  *http.Client
-	AccessToken string
+	HttpClient *http.Client
 }
 
+// NewClient creates a Gitee API client authenticated with the given access token.
+// The token is sent in the "Authorization: token <token>" header.
 func NewClient(token, baseUrl string) *Client {
-	httpClient := &http.Client{}
+	return NewClientWithOptions(token, baseUrl, ClientOptions{})
+}
+
+// NewClientWithOptions creates a Gitee API client authenticated with the given access token,
+// using the provided options. The provided HTTP client is copied and is not modified.
+func NewClientWithOptions(token, baseUrl string, opts ClientOptions) *Client {
+	var httpClient http.Client
+	if opts.HttpClient != nil {
+		httpClient = *opts.HttpClient
+	}
+
+	baseTransport := httpClient.Transport
+	if baseTransport == nil {
+		baseTransport = http.DefaultTransport
+	}
+	httpClient.Transport = &authTokenTransport{
+		token: token,
+		base:  baseTransport,
+	}
+
 	var apiBaseUrl *url.URL
 	if baseUrl == "" {
 		apiBaseUrl, _ = url.Parse(DefaultBaseURL)
@@ -46,9 +73,7 @@ func NewClient(token, baseUrl string) *Client {
 	}
 
 	c := &Client{
-		Client:      github.NewClient(httpClient),
-		client:      httpClient,
-		accessToken: token,
+		Client: github.NewClient(&httpClient),
 	}
 	c.BaseURL = apiBaseUrl
 	c.UploadURL = apiBaseUrl

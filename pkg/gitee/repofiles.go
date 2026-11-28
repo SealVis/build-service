@@ -112,22 +112,12 @@ type FileCreationOptions struct {
 	AuthorEmail    *string `json:"author[email],omitempty"`
 }
 
-type fileCreationOptionsWithAccessToken struct {
-	AccessToken *string `json:"access_token,omitempty"`
-	FileCreationOptions
-}
-
 // CreateFile creates a file at specified revision.
 // Reference: https://gitee.com/api/v5/swagger#/postV5ReposOwnerRepoContentsPath
 func (s *RepositoryFilesService) CreateFile(ctx context.Context, owner, repo, path string, opts *FileCreationOptions) (*FileOperationResult, *github.Response, error) {
 	endpointUrl, _ := url.Parse(fmt.Sprintf("repos/%s/%s/contents/%s", owner, repo, path))
 
-	optsWithToken := &fileCreationOptionsWithAccessToken{
-		AccessToken:         &s.client.accessToken,
-		FileCreationOptions: *opts,
-	}
-
-	req, err := s.client.NewRequest(http.MethodPost, endpointUrl.String(), optsWithToken)
+	req, err := s.client.NewRequest(http.MethodPost, endpointUrl.String(), opts)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -151,22 +141,12 @@ type FileUpdateOptions struct {
 	AuthorEmail    *string `json:"author[email],omitempty"`
 }
 
-type fileUpdateOptionsWithAccessToken struct {
-	AccessToken *string `json:"access_token,omitempty"`
-	FileUpdateOptions
-}
-
 // UpdateFile updates a file.
 // Reference: https://gitee.com/api/v5/swagger#/putV5ReposOwnerRepoContentsPath
 func (s *RepositoryFilesService) UpdateFile(ctx context.Context, owner, repo, path string, opts *FileUpdateOptions) (*FileOperationResult, *github.Response, error) {
 	endpointUrl, _ := url.Parse(fmt.Sprintf("repos/%s/%s/contents/%s", owner, repo, path))
 
-	optsWithToken := &fileUpdateOptionsWithAccessToken{
-		AccessToken:       &s.client.accessToken,
-		FileUpdateOptions: *opts,
-	}
-
-	req, err := s.client.NewRequest(http.MethodPut, endpointUrl.String(), optsWithToken)
+	req, err := s.client.NewRequest(http.MethodPut, endpointUrl.String(), opts)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -197,9 +177,6 @@ func (s *RepositoryFilesService) DeleteFile(ctx context.Context, owner, repo, pa
 	queryParams, err := query.Values(opts)
 	if err != nil {
 		return nil, nil, fmt.Errorf("error on parsing deletion options: %w", err)
-	}
-	if s.client.accessToken != "" {
-		queryParams.Set("access_token", s.client.accessToken)
 	}
 	endpointUrl.RawQuery = queryParams.Encode()
 
@@ -235,9 +212,6 @@ func (s *RepositoryFilesService) GetFileInfo(ctx context.Context, owner, repo, p
 	urlPath := fmt.Sprintf("repos/%v/%v/contents/%v", owner, repo, path)
 	endpointUrl, _ := url.Parse(urlPath)
 	params := endpointUrl.Query()
-	if s.client.accessToken != "" {
-		params.Set("access_token", s.client.accessToken)
-	}
 	if ref != "" {
 		params.Set("ref", ref)
 	}

@@ -54,9 +54,6 @@ func (s *WebhooksService) List(ctx context.Context, owner, repo string, opts *We
 	if err != nil {
 		return nil, nil, fmt.Errorf("error on parsing webhook list options: %w", err)
 	}
-	if s.client.accessToken != "" {
-		params.Set("access_token", s.client.accessToken)
-	}
 	endpointUrl.RawQuery = params.Encode()
 
 	req, err := s.client.NewRequest(http.MethodGet, endpointUrl.String(), nil)
@@ -85,18 +82,9 @@ type WebhookCreationOptions struct {
 	MergeRequestsEvents *bool   `json:"merge_requests_events,omitempty"`
 }
 
-type webhookCreationOptionsWithAccessToken struct {
-	AccessToken *string `json:"access_token,omitempty"`
-	WebhookCreationOptions
-}
-
 func (s *WebhooksService) Create(ctx context.Context, owner, repo string, opts *WebhookCreationOptions) (*Webhook, *github.Response, error) {
 	endpointUrl, _ := url.Parse(fmt.Sprintf("repos/%v/%v/hooks", owner, repo))
-	optsWithToken := &webhookCreationOptionsWithAccessToken{
-		AccessToken:            &s.client.accessToken,
-		WebhookCreationOptions: *opts,
-	}
-	req, err := s.client.NewRequest(http.MethodPost, endpointUrl.String(), optsWithToken)
+	req, err := s.client.NewRequest(http.MethodPost, endpointUrl.String(), opts)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -120,21 +108,11 @@ type WebhookUpdateOptions struct {
 	MergeRequestsEvents *bool   `json:"merge_requests_events,omitempty"`
 }
 
-type webhookUpdateOptionsWithAccessToken struct {
-	AccessToken *string `json:"access_token,omitempty"`
-	WebhookUpdateOptions
-}
-
 // Reference: https://gitee.com/api/v5/swagger#/patchV5ReposOwnerRepoHooksId
 func (s *WebhooksService) Update(ctx context.Context, owner, path string, id int64, opts *WebhookUpdateOptions) (*Webhook, *github.Response, error) {
 	endpointUrl, _ := url.Parse(fmt.Sprintf("repos/%v/%v/hooks/%v", owner, path, id))
 
-	optsWithToken := &webhookUpdateOptionsWithAccessToken{
-		AccessToken:          &s.client.accessToken,
-		WebhookUpdateOptions: *opts,
-	}
-
-	req, err := s.client.NewRequest(http.MethodPatch, endpointUrl.String(), optsWithToken)
+	req, err := s.client.NewRequest(http.MethodPatch, endpointUrl.String(), opts)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -30,6 +30,9 @@ import (
 // NewGiteeClient can be mocked in tests.
 var NewGiteeClient func(accessToken, baseUrl string) (*GiteeClient, error) = newGiteeClient
 
+// NewGiteeClientWithOptions can be mocked in tests.
+var NewGiteeClientWithOptions func(accessToken, baseUrl string, opts gitee.ClientOptions) (*GiteeClient, error) = newGiteeClientWithOptions
+
 // var NewGiteeClientWithBasicAuth func(username, password, baseUrl string) (*GiteeClient, error) = newGiteeClientWithBasicAuth
 
 var _ gp.GitProviderClient = (*GiteeClient)(nil)
@@ -375,9 +378,13 @@ func (g *GiteeClient) GetAppUserId(username string) (int64, error) {
 }
 
 func newGiteeClient(accessToken, baseUrl string) (*GiteeClient, error) {
+	return newGiteeClientWithOptions(accessToken, baseUrl, gitee.ClientOptions{})
+}
+
+func newGiteeClientWithOptions(accessToken, baseUrl string, opts gitee.ClientOptions) (*GiteeClient, error) {
 	gc := &GiteeClient{}
 	gc.ctx = context.TODO()
-	gc.client = gitee.NewClient(accessToken, baseUrl)
+	gc.client = gitee.NewClientWithOptions(accessToken, baseUrl, opts)
 	return gc, nil
 }
 

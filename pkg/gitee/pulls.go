@@ -113,23 +113,13 @@ type PullRequestsListOptions struct {
 	Tester          *string `url:"tester,omitempty"`
 }
 
-type pullRequestsListOptionsWithAccessToken struct {
-	AccessToken *string `url:"access_token,omitempty"`
-	PullRequestsListOptions
-}
-
 func (s *PullRequestsService) List(ctx context.Context, owner, repo string, opts *PullRequestsListOptions) ([]*PullRequest, *github.Response, error) {
 	endpointUrl, err := url.Parse(fmt.Sprintf("repos/%v/%v/pulls", owner, repo))
 	if err != nil {
 		return nil, nil, err
 	}
 
-	optsWithToken := &pullRequestsListOptionsWithAccessToken{
-		AccessToken:             &s.client.accessToken,
-		PullRequestsListOptions: *opts,
-	}
-
-	values, err := query.Values(optsWithToken)
+	values, err := query.Values(opts)
 	if err != nil {
 		return nil, nil, fmt.Errorf("error on parsing list options: %w", err)
 	}
@@ -169,11 +159,6 @@ type PullRequestCreationOptions struct {
 
 func (s *PullRequestsService) Create(ctx context.Context, owner, repo string, opts *PullRequestCreationOptions) (*PullRequest, *github.Response, error) {
 	endpointUrl, _ := url.Parse(fmt.Sprintf("repos/%v/%v/pulls", owner, repo))
-	if s.client.accessToken != "" {
-		params := endpointUrl.Query()
-		params.Set("access_token", s.client.accessToken)
-		endpointUrl.RawQuery = params.Encode()
-	}
 
 	req, err := s.client.NewRequest(http.MethodPost, endpointUrl.String(), opts)
 	if err != nil {

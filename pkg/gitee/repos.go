@@ -158,9 +158,6 @@ func (s *MyRepositoriesService) Compare(ctx context.Context, owner, repo, base, 
 	if err != nil {
 		return nil, nil, fmt.Errorf("error on parsing compare options: %w", err)
 	}
-	if s.client.accessToken != "" {
-		params.Set("access_token", s.client.accessToken)
-	}
 	endpointUrl.RawQuery = params.Encode()
 
 	req, err := s.client.NewRequest(http.MethodGet, endpointUrl.String(), nil)

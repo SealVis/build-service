@@ -91,21 +91,12 @@ type BranchCreationOptions struct {
 	BranchName *string `json:"branch_name,omitempty"`
 }
 
-type branchCreationOptionsWithAccessToken struct {
-	AccessToken *string `json:"access_token,omitempty"`
-	BranchCreationOptions
-}
-
 // Create creates a new branch based on reference specified by ref.
 // Argument ref can be a branch name e.g. main.
 // Reference: https://gitee.com/api/v5/swagger#/postV5ReposOwnerRepoBranches
 func (s *BranchesService) Create(ctx context.Context, owner, repo string, opts *BranchCreationOptions) (*Branch, *github.Response, error) {
 	endpointUrl, _ := url.Parse(fmt.Sprintf("repos/%v/%v/branches", owner, repo))
-	authOpts := &branchCreationOptionsWithAccessToken{
-		AccessToken:           &s.client.accessToken,
-		BranchCreationOptions: *opts,
-	}
-	req, err := s.client.NewRequest(http.MethodPost, endpointUrl.String(), authOpts)
+	req, err := s.client.NewRequest(http.MethodPost, endpointUrl.String(), opts)
 	if err != nil {
 		return nil, nil, err
 	}
