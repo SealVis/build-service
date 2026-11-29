@@ -1,0 +1,94 @@
+package gitee
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+
+	lowlevel "github.com/konflux-ci/build-service/pkg/gitee"
+)
+
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripperFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestGetBrowseRepositoryAtShaLink(t *testing.T) {
+	baseUrl := "https://gitee.foo.com"
+
+	// "{{revision}}" is used in the pipeline generation
+	revisionArgument := "{{revision}}"
+
+	expectedEnding := fmt.Sprintf("tree/%s", revisionArgument)
+	testCases := []struct {
+		TestName string
+		RepoUrl  string
+		SHA      string
+		Result   string
+	}{
+		{
+			TestName: "Basic repository",
+			RepoUrl:  fmt.Sprintf("%s/group/repo", baseUrl),
+			Result:   fmt.Sprintf("%s/group/repo/%s", baseUrl, expectedEnding),
+		},
+		{
+			TestName: "Repository in a subgroup",
+			RepoUrl:  fmt.Sprintf("%s/group/subgroup/repo", baseUrl),
+			Result:   fmt.Sprintf("%s/group/subgroup/repo/%s", baseUrl, expectedEnding),
+		},
+		{
+			TestName: "Repository ending with '.git'",
+			RepoUrl:  fmt.Sprintf("%s/group/subgroup/repo.git", baseUrl),
+			Result:   fmt.Sprintf("%s/group/subgroup/repo/%s", baseUrl, expectedEnding),
+		},
+	}
+
+	glClient, err := NewGiteeClient("", baseUrl)
+	if err != nil {
+		t.Fatal("Failed to create Gitlab client")
+	}
+	for _, tc := range testCases {
+		t.Run(tc.TestName, func(t *testing.T) {
+			result := glClient.GetBrowseRepositoryAtShaLink(tc.RepoUrl, revisionArgument)
+			if result != tc.Result {
+				t.Errorf("got %s, want %s", result, tc.Result)
+			}
+		})
+	}
+}
+
+func TestNewGiteeClientWithOptionsUsesProvidedHTTPClient(t *testing.T) {
+	var (
+		used          bool
+		authorization string
+	)
+	httpClient := &http.Client{Transport: roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+		used = true
+		authorization = req.Header.Get("Authorization")
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader("{}")),
+			Request:    req,
+		}, nil
+	})}
+
+	client, err := NewGiteeClientWithOptions("secret-token", "https://gitee.example.com/", lowlevel.ClientOptions{HttpClient: httpClient})
+	if err != nil {
+		t.Fatalf("failed to create gitee client: %v", err)
+	}
+
+	if _, err := client.getRepositoryInfo("owner", "repo"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if !used {
+		t.Error("provided HTTP client was not used")
+	}
+	if got, want := authorization, "token secret-token"; got != want {
+		t.Errorf("got Authorization header %q, want %q", got, want)
+	}
+}

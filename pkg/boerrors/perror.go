@@ -197,6 +197,10 @@ const (
 	// EPipelineConversionFailed Failed to convert a Tekton Pipeline to the version
 	// that build-service supports (e.g. tekton.dev/v1beta1 -> tekton.dev/v1).
 	EPipelineConversionFailed BOErrorId = 401
+
+	EGiteeSecretTypeNotSupported BOErrorId = 500
+	EGiteeGitAppNotSupported     BOErrorId = 501
+	EGiteeBasicAuthNotSupported  BOErrorId = 502
 )
 
 var boErrorMessages = map[BOErrorId]string{
@@ -258,6 +262,10 @@ var boErrorMessages = map[BOErrorId]string{
 
 	EPipelineRetrievalFailed:  "Failed to retrieve the pipeline selected for this component.",
 	EPipelineConversionFailed: "Failed to convert the selected pipeline to the supported Tekton API version.",
+
+	EGiteeSecretTypeNotSupported: "The secret type of supplied credentials is not supported by Gitee",
+	EGiteeGitAppNotSupported:     "Git App functionality is not supported by Gitee",
+	EGiteeBasicAuthNotSupported:  "Basic authentication with username/password is not supported",
 }
 
 // IsBuildOpError returns true if the specified error is BuildOpError with certain code.
