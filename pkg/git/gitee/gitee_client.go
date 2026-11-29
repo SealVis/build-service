@@ -112,7 +112,8 @@ func (g *GiteeClient) EnsurePaCMergeRequest(repoUrl string, d *gp.MergeRequestDa
 			// Despite the fact that there is actual diff between branches, git treats it as no diff,
 			// because the branch is already "included" in main.
 			if _, err := g.deleteBranch(owner, repo, d.BranchName); err != nil {
-				return "", err
+				return "", fmt.Errorf(
+					"error on deleting branch %s while PaC PR setup, delete it manually: %w", d.BranchName, err)
 			}
 			return g.EnsurePaCMergeRequest(repoUrl, d)
 		}
@@ -174,7 +175,8 @@ func (g *GiteeClient) UndoPaCMergeRequest(repoUrl string, d *gp.MergeRequestData
 
 	// Delete old branch, if any
 	if _, err := g.deleteBranch(owner, repo, d.BranchName); err != nil {
-		return "", err
+		return "", fmt.Errorf(
+			"error on deleting branch %s while PaC PR undo, delete it manually: %w", d.BranchName, err)
 	}
 
 	// Create branch, commit and pull request

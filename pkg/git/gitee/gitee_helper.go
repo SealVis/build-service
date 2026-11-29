@@ -154,14 +154,8 @@ func (g *GiteeClient) createBranch(owner, repo, branchName, baseBranchName strin
 }
 
 func (g *GiteeClient) deleteBranch(owner, repo, branchName string) (bool, error) {
-	if _, resp, err := g.client.BranchesService.Delete(g.ctx, owner, repo, branchName); err != nil {
-		if resp.Response.StatusCode == 404 {
-			// The given branch doesn't exist
-			return false, nil
-		}
-		return false, refineGitHostingServiceError(resp.Response, err)
-	}
-	return true, nil
+	_, _, err := g.client.BranchesService.Delete(g.ctx, owner, repo, branchName)
+	return false, err
 }
 
 func (g *GiteeClient) getDefaultBranch(owner, repo string) (string, error) {
