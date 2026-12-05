@@ -9,7 +9,10 @@ import (
 	"github.com/google/go-github/v45/github"
 )
 
-const DefaultBaseURL = "https://gitee.com/api/v5/"
+const (
+	APIVersionPrefix = "/api/v5/"
+	DefaultBaseURL   = "https://gitee.com" + APIVersionPrefix
+)
 
 // authTokenTransport authenticates requests with a Gitee access token.
 // Gitee accepts an access token in the "Authorization: token <token>" header.
@@ -70,6 +73,7 @@ func NewClientWithOptions(token, baseUrl string, opts ClientOptions) *Client {
 		apiBaseUrl, _ = url.Parse(DefaultBaseURL)
 	} else {
 		apiBaseUrl, _ = url.Parse(baseUrl)
+		apiBaseUrl.Path = APIVersionPrefix
 	}
 
 	c := &Client{

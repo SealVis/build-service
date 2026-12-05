@@ -65,10 +65,12 @@ func TestNewGiteeClientWithOptionsUsesProvidedHTTPClient(t *testing.T) {
 	var (
 		used          bool
 		authorization string
+		requestPath   string
 	)
 	httpClient := &http.Client{Transport: roundTripperFunc(func(req *http.Request) (*http.Response, error) {
 		used = true
 		authorization = req.Header.Get("Authorization")
+		requestPath = req.URL.Path
 		return &http.Response{
 			StatusCode: http.StatusOK,
 			Header:     http.Header{"Content-Type": []string{"application/json"}},
@@ -91,6 +93,9 @@ func TestNewGiteeClientWithOptionsUsesProvidedHTTPClient(t *testing.T) {
 	}
 	if got, want := authorization, "token secret-token"; got != want {
 		t.Errorf("got Authorization header %q, want %q", got, want)
+	}
+	if got, want := requestPath, lowlevel.APIVersionPrefix+"repos/owner/repo"; got != want {
+		t.Errorf("got request path %q, want %q", got, want)
 	}
 }
 

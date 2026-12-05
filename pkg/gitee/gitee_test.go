@@ -33,7 +33,7 @@ func TestAuthTokenTransport(t *testing.T) {
 
 	t.Run("token is sent in the Authorization header", func(t *testing.T) {
 		transport := &authTokenTransport{token: testAccessToken, base: base}
-		req := httptest.NewRequest(http.MethodGet, "https://gitee.com/api/v5/repos/o/r", nil)
+		req := httptest.NewRequest(http.MethodGet, DefaultBaseURL+"repos/o/r", nil)
 
 		resp, err := transport.RoundTrip(req)
 		if err != nil {
@@ -51,7 +51,7 @@ func TestAuthTokenTransport(t *testing.T) {
 
 	t.Run("no header without a token", func(t *testing.T) {
 		transport := &authTokenTransport{base: base}
-		req := httptest.NewRequest(http.MethodGet, "https://gitee.com/api/v5/repos/o/r", nil)
+		req := httptest.NewRequest(http.MethodGet, DefaultBaseURL+"repos/o/r", nil)
 
 		resp, err := transport.RoundTrip(req)
 		if err != nil {
@@ -127,7 +127,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "get repository",
 			method: http.MethodGet,
-			path:   "/api/v5/repos/owner/repo",
+			path:   APIVersionPrefix + "repos/owner/repo",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.RepositoriesService.Get(ctx, "owner", "repo")
 				return err
@@ -136,7 +136,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "get branch",
 			method: http.MethodGet,
-			path:   "/api/v5/repos/owner/repo/branches/main",
+			path:   APIVersionPrefix + "repos/owner/repo/branches/main",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.BranchesService.Get(ctx, "owner", "repo", "main")
 				return err
@@ -145,7 +145,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "create branch",
 			method: http.MethodPost,
-			path:   "/api/v5/repos/owner/repo/branches",
+			path:   APIVersionPrefix + "repos/owner/repo/branches",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.BranchesService.Create(ctx, "owner", "repo", &BranchCreationOptions{
 					Reference:  &ref,
@@ -157,7 +157,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "list pull requests",
 			method: http.MethodGet,
-			path:   "/api/v5/repos/owner/repo/pulls",
+			path:   APIVersionPrefix + "repos/owner/repo/pulls",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.PullRequestsService.List(ctx, "owner", "repo", &PullRequestsListOptions{})
 				return err
@@ -166,7 +166,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "create pull request",
 			method: http.MethodPost,
-			path:   "/api/v5/repos/owner/repo/pulls",
+			path:   APIVersionPrefix + "repos/owner/repo/pulls",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.PullRequestsService.Create(ctx, "owner", "repo", &PullRequestCreationOptions{
 					Title: &mrTitle,
@@ -180,7 +180,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "get raw file",
 			method: http.MethodGet,
-			path:   "/api/v5/repos/owner/repo/raw/.tekton/pipeline.yaml",
+			path:   APIVersionPrefix + "repos/owner/repo/raw/.tekton/pipeline.yaml",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.RepositoryFilesService.GetRawFile(ctx, "owner", "repo", ".tekton/pipeline.yaml", "main")
 				return err
@@ -189,7 +189,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "create file",
 			method: http.MethodPost,
-			path:   "/api/v5/repos/owner/repo/contents/.tekton/pipeline.yaml",
+			path:   APIVersionPrefix + "repos/owner/repo/contents/.tekton/pipeline.yaml",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.RepositoryFilesService.CreateFile(ctx, "owner", "repo", ".tekton/pipeline.yaml", &FileCreationOptions{
 					Content:        &content,
@@ -206,7 +206,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "update file",
 			method: http.MethodPut,
-			path:   "/api/v5/repos/owner/repo/contents/.tekton/pipeline.yaml",
+			path:   APIVersionPrefix + "repos/owner/repo/contents/.tekton/pipeline.yaml",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.RepositoryFilesService.UpdateFile(ctx, "owner", "repo", ".tekton/pipeline.yaml", &FileUpdateOptions{
 					Content: &content,
@@ -219,7 +219,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "delete file",
 			method: http.MethodDelete,
-			path:   "/api/v5/repos/owner/repo/contents/.tekton/pipeline.yaml",
+			path:   APIVersionPrefix + "repos/owner/repo/contents/.tekton/pipeline.yaml",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.RepositoryFilesService.DeleteFile(ctx, "owner", "repo", ".tekton/pipeline.yaml", &FileDeletionOptions{
 					Branch:  &ref,
@@ -231,7 +231,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "get file info",
 			method: http.MethodGet,
-			path:   "/api/v5/repos/owner/repo/contents/.tekton/pipeline.yaml",
+			path:   APIVersionPrefix + "repos/owner/repo/contents/.tekton/pipeline.yaml",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.RepositoryFilesService.GetFileInfo(ctx, "owner", "repo", ".tekton/pipeline.yaml", "main")
 				return err
@@ -240,7 +240,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "compare branches",
 			method: http.MethodGet,
-			path:   "/api/v5/repos/owner/repo/compare/main...konflux-component",
+			path:   APIVersionPrefix + "repos/owner/repo/compare/main...konflux-component",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.RepositoriesService.Compare(ctx, "owner", "repo", "main", "konflux-component", &CompareOptions{})
 				return err
@@ -249,7 +249,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "list webhooks",
 			method: http.MethodGet,
-			path:   "/api/v5/repos/owner/repo/hooks",
+			path:   APIVersionPrefix + "repos/owner/repo/hooks",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.WebhooksService.List(ctx, "owner", "repo", &WebhookListOptions{})
 				return err
@@ -258,7 +258,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "create webhook",
 			method: http.MethodPost,
-			path:   "/api/v5/repos/owner/repo/hooks",
+			path:   APIVersionPrefix + "repos/owner/repo/hooks",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.WebhooksService.Create(ctx, "owner", "repo", &WebhookCreationOptions{
 					URL:      &webhookURL,
@@ -270,7 +270,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "update webhook",
 			method: http.MethodPatch,
-			path:   "/api/v5/repos/owner/repo/hooks/42",
+			path:   APIVersionPrefix + "repos/owner/repo/hooks/42",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, _, err := c.WebhooksService.Update(ctx, "owner", "repo", 42, &WebhookUpdateOptions{
 					URL:      &webhookURL,
@@ -282,7 +282,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 		{
 			name:   "delete webhook",
 			method: http.MethodDelete,
-			path:   "/api/v5/repos/owner/repo/hooks/42",
+			path:   APIVersionPrefix + "repos/owner/repo/hooks/42",
 			invoke: func(ctx context.Context, c *Client) error {
 				_, err := c.WebhooksService.Delete(ctx, "owner", "repo", 42)
 				return err
@@ -291,7 +291,7 @@ func TestRequestsAreAuthenticatedWithHeader(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	client := NewClient(testAccessToken, srv.URL+"/api/v5/")
+	client := NewClient(testAccessToken, srv.URL+APIVersionPrefix)
 	for _, call := range calls {
 		if err := call.invoke(ctx, client); err != nil {
 			t.Fatalf("%s: unexpected error: %v", call.name, err)
@@ -341,7 +341,7 @@ func TestNewClientWithOptionsDoesNotModifyCallerHTTPClient(t *testing.T) {
 	})
 	httpClient := &http.Client{Transport: customTransport}
 
-	client := NewClientWithOptions(testAccessToken, "https://gitee.com/api/v5/", ClientOptions{HttpClient: httpClient})
+	client := NewClientWithOptions(testAccessToken, DefaultBaseURL, ClientOptions{HttpClient: httpClient})
 	if _, ok := httpClient.Transport.(*authTokenTransport); ok {
 		t.Error("caller's HTTP client transport was modified")
 	}

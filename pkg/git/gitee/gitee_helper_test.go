@@ -12,6 +12,7 @@ import (
 	"github.com/google/go-github/v45/github"
 
 	"github.com/konflux-ci/build-service/pkg/boerrors"
+	lowlevel "github.com/konflux-ci/build-service/pkg/gitee"
 )
 
 func TestGetBaseUrl(t *testing.T) {
@@ -217,7 +218,7 @@ func giteeAPIError(t *testing.T, message string) *github.ErrorResponse {
 		StatusCode: http.StatusUnauthorized,
 		Header:     http.Header{"Content-Type": []string{"application/json"}},
 		Body:       io.NopCloser(strings.NewReader(fmt.Sprintf(`{"message":%q}`, message))),
-		Request:    httptest.NewRequest(http.MethodGet, "https://gitee.com/api/v5/repos/owner/repo", nil),
+		Request:    httptest.NewRequest(http.MethodGet, lowlevel.DefaultBaseURL+"repos/owner/repo", nil),
 	}
 	originErr, ok := github.CheckResponse(response).(*github.ErrorResponse)
 	if !ok {

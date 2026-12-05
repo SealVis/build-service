@@ -80,7 +80,7 @@ func TestGetRawFileFileNameFromContentDisposition(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := NewClient("token", srv.URL+"/api/v5/")
+	client := NewClient("token", srv.URL+APIVersionPrefix)
 	file, _, err := client.RepositoryFilesService.GetRawFile(context.Background(), "owner", "repo", ".tekton/from-path.yaml", "main")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
