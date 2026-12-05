@@ -46,13 +46,13 @@ func TestGetBrowseRepositoryAtShaLink(t *testing.T) {
 		},
 	}
 
-	glClient, err := NewGiteeClient("", baseUrl)
+	giteeClient, err := NewGiteeClient("", baseUrl)
 	if err != nil {
-		t.Fatal("Failed to create Gitlab client")
+		t.Fatal("Failed to create Gitee client")
 	}
 	for _, tc := range testCases {
 		t.Run(tc.TestName, func(t *testing.T) {
-			result := glClient.GetBrowseRepositoryAtShaLink(tc.RepoUrl, revisionArgument)
+			result := giteeClient.GetBrowseRepositoryAtShaLink(tc.RepoUrl, revisionArgument)
 			if result != tc.Result {
 				t.Errorf("got %s, want %s", result, tc.Result)
 			}

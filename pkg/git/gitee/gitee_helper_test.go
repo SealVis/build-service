@@ -2,20 +2,20 @@ package gitee
 
 import "testing"
 
-func TestGetHostFromRepoUrl(t *testing.T) {
+func TestGetBaseUrl(t *testing.T) {
 	var params = []struct {
 		in  string
 		out string
 		err error
 	}{
 		{
-			"https://gitlab.host.com/rhtap/tenants-config.git",
-			"https://gitlab.host.com/",
+			"https://gitee.example.com/rhtap/tenants-config.git",
+			"https://gitee.example.com/",
 			nil,
 		},
 		{
-			"https://gitlab.com/projectname",
-			"https://gitlab.com/",
+			"https://gitee.com/projectname",
+			"https://gitee.com/",
 			nil,
 		},
 		{
@@ -41,7 +41,7 @@ func TestGetHostFromRepoUrl(t *testing.T) {
 	}
 }
 
-func TestGetHostFromRepoUrlFailToParseUrl(t *testing.T) {
+func TestGetBaseUrlFailToParseUrl(t *testing.T) {
 	var params = []struct {
 		in  string
 		out string
@@ -65,17 +65,17 @@ func TestGetHostFromRepoUrlFailToParseUrl(t *testing.T) {
 	}
 }
 
-func TestGetHostFromRepoUrlMissingSchema(t *testing.T) {
+func TestGetBaseUrlMissingSchema(t *testing.T) {
 	var params = []struct {
 		in  string
 		out string
 	}{
 		{
-			"gitlab.com",
+			"gitee.com",
 			"",
 		},
 		{
-			"gitlab.cee.redhat.com",
+			"gitee.example.com",
 			"",
 		},
 	}
@@ -93,7 +93,7 @@ func TestGetHostFromRepoUrlMissingSchema(t *testing.T) {
 	}
 }
 
-func TestGetHostFromRepoUrlMissingHost(t *testing.T) {
+func TestGetBaseUrlMissingHost(t *testing.T) {
 	var params = []struct {
 		in  string
 		out string

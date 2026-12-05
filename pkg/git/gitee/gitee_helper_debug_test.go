@@ -25,10 +25,10 @@ import (
 )
 
 // THIS FILE IS NOT UNIT TESTS
-// Put your own data below and set skip tests to false to debug interactions with GitLab
+// Put your own data below and set skip tests to false to debug interactions with Gitee
 var (
-	repoUrl     = "https://gitlab.com/user/devfile-sample-go-basic"
-	accessToken = "glpat-token"
+	repoUrl     = "https://gitee.com/user/devfile-sample-go-basic"
+	accessToken = "gitee-token"
 
 	shouldSkipAllTests = true
 )
@@ -43,7 +43,7 @@ func TestEnsurePaCMergeRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	glclient, err := NewGiteeClient(accessToken, baseUrl)
+	giteeClient, err := NewGiteeClient(accessToken, baseUrl)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestEnsurePaCMergeRequest(t *testing.T) {
 		},
 	}
 
-	url, err := glclient.EnsurePaCMergeRequest(repoUrl, mrData)
+	url, err := giteeClient.EnsurePaCMergeRequest(repoUrl, mrData)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestUndoPaCMergeRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	glclient, err := NewGiteeClient(accessToken, baseUrl)
+	giteeClient, err := NewGiteeClient(accessToken, baseUrl)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestUndoPaCMergeRequest(t *testing.T) {
 		},
 	}
 
-	url, err := glclient.UndoPaCMergeRequest(repoUrl, mrData)
+	url, err := giteeClient.UndoPaCMergeRequest(repoUrl, mrData)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,12 +127,12 @@ func TestSetupPaCWebhook(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	glclient, err := NewGiteeClient(accessToken, baseUrl)
+	giteeClient, err := NewGiteeClient(accessToken, baseUrl)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	err = glclient.SetupPaCWebhook(repoUrl, targetWebhookUrl, webhookSecretString)
+	err = giteeClient.SetupPaCWebhook(repoUrl, targetWebhookUrl, webhookSecretString)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,12 +150,12 @@ func TestDeletePaCWebhook(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	glclient, err := NewGiteeClient(accessToken, baseUrl)
+	giteeClient, err := NewGiteeClient(accessToken, baseUrl)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	err = glclient.DeletePaCWebhook(repoUrl, targetWebhookUrl)
+	err = giteeClient.DeletePaCWebhook(repoUrl, targetWebhookUrl)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,12 +171,12 @@ func TestIsRepositoryPublic(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	glclient, err := NewGiteeClient(accessToken, baseUrl)
+	giteeClient, err := NewGiteeClient(accessToken, baseUrl)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	isPublic, err := glclient.IsRepositoryPublic(repoUrl)
+	isPublic, err := giteeClient.IsRepositoryPublic(repoUrl)
 	if err != nil {
 		t.Fatal(err)
 	}
