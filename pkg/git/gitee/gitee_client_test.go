@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/konflux-ci/build-service/pkg/boerrors"
 	lowlevel "github.com/konflux-ci/build-service/pkg/gitee"
 )
 
@@ -90,5 +91,41 @@ func TestNewGiteeClientWithOptionsUsesProvidedHTTPClient(t *testing.T) {
 	}
 	if got, want := authorization, "token secret-token"; got != want {
 		t.Errorf("got Authorization header %q, want %q", got, want)
+	}
+}
+
+func TestGetConfiguredGitAppName(t *testing.T) {
+	gClient := &GiteeClient{}
+
+	name, slug, appId, err := gClient.GetConfiguredGitAppName()
+	if err == nil {
+		t.Error("GetConfiguredGitAppName() should return an error")
+	}
+	if name != "" {
+		t.Errorf("GetConfiguredGitAppName() name = %v, want empty string", name)
+	}
+	if slug != "" {
+		t.Errorf("GetConfiguredGitAppName() slug = %v, want empty string", slug)
+	}
+	if appId != 0 {
+		t.Errorf("GetConfiguredGitAppName() app id = %v, want 0", appId)
+	}
+	if !boerrors.IsBuildOpError(err, boerrors.EGiteeGitAppNotSupported) {
+		t.Errorf("GetConfiguredGitAppName() should return BuildOpError with id %d, got %T", boerrors.EGiteeGitAppNotSupported, err)
+	}
+}
+
+func TestGetAppUserId(t *testing.T) {
+	gClient := &GiteeClient{}
+
+	userId, err := gClient.GetAppUserId("username")
+	if err == nil {
+		t.Error("GetAppUserId() should return an error")
+	}
+	if userId != 0 {
+		t.Errorf("GetAppUserId() userId = %v, want 0", userId)
+	}
+	if !boerrors.IsBuildOpError(err, boerrors.EGiteeGitAppNotSupported) {
+		t.Errorf("GetAppUserId() should return BuildOpError with id %d, got %T", boerrors.EGiteeGitAppNotSupported, err)
 	}
 }

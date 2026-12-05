@@ -372,11 +372,11 @@ func (g *GiteeClient) GetBrowseRepositoryAtShaLink(repoUrl, sha string) string {
 }
 
 func (g *GiteeClient) GetConfiguredGitAppName() (string, string, int64, error) {
-	return "", "", 0, fmt.Errorf("gitee does not support applications")
+	return "", "", 0, boerrors.NewBuildOpError(boerrors.EGiteeGitAppNotSupported, fmt.Errorf("gitee does not support applications"))
 }
 
 func (g *GiteeClient) GetAppUserId(username string) (int64, error) {
-	return 0, fmt.Errorf("gitee does not support applications")
+	return 0, boerrors.NewBuildOpError(boerrors.EGiteeGitAppNotSupported, fmt.Errorf("gitee does not support applications"))
 }
 
 func newGiteeClient(accessToken, baseUrl string) (*GiteeClient, error) {
