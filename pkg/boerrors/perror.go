@@ -201,6 +201,8 @@ const (
 	EGiteeSecretTypeNotSupported BOErrorId = 500
 	EGiteeGitAppNotSupported     BOErrorId = 501
 	EGiteeBasicAuthNotSupported  BOErrorId = 502
+	// EGiteeBranchDoesntExist Gitee branch doesn't exist
+	EGiteeBranchDoesntExist BOErrorId = 503
 )
 
 var boErrorMessages = map[BOErrorId]string{
@@ -266,6 +268,7 @@ var boErrorMessages = map[BOErrorId]string{
 	EGiteeSecretTypeNotSupported: "The secret type of supplied credentials is not supported by Gitee",
 	EGiteeGitAppNotSupported:     "Git App functionality is not supported by Gitee",
 	EGiteeBasicAuthNotSupported:  "Basic authentication with username/password is not supported",
+	EGiteeBranchDoesntExist:      "Gitee branch does not exist",
 }
 
 // IsBuildOpError returns true if the specified error is BuildOpError with certain code.

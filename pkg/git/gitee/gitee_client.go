@@ -64,7 +64,7 @@ func (g *GiteeClient) EnsurePaCMergeRequest(repoUrl string, d *gp.MergeRequestDa
 			return "", err
 		}
 		if !baseBranchExists {
-			return "", boerrors.NewBuildOpError(boerrors.EGitLabBranchDoesntExist, fmt.Errorf("branch '%s' does not exist", d.BaseBranchName))
+			return "", boerrors.NewBuildOpError(boerrors.EGiteeBranchDoesntExist, fmt.Errorf("branch '%s' does not exist", d.BaseBranchName))
 		}
 	}
 
