@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"mime"
 	"net/http"
 	"net/url"
+	"path"
 	"strconv"
 	"strings"
 
@@ -45,11 +47,8 @@ func (s *RepositoryFilesService) GetRawFile(ctx context.Context, owner, repo, pa
 		return nil, resp, err
 	}
 
-	var headerVal string
-	headerVal = resp.Header.Get("Content-Disposition")
-	fileName := strings.TrimPrefix(headerVal, "attachment; ")
-	fileName = strings.Split(fileName, "=")[1]
-	headerVal = resp.Header.Get("Content-Length")
+	fileName := fileNameFromContentDisposition(resp.Header.Get("Content-Disposition"), path)
+	headerVal := resp.Header.Get("Content-Length")
 	contentLength, err := strconv.ParseInt(headerVal, 10, 64)
 	if err != nil {
 		return nil, resp, errors.New("invalid content-length: " + headerVal)
@@ -60,6 +59,25 @@ func (s *RepositoryFilesService) GetRawFile(ctx context.Context, owner, repo, pa
 		Length:   contentLength,
 	}
 	return repoFile, resp, nil
+}
+
+// fileNameFromContentDisposition extracts the filename from the Content-Disposition
+// header value. It falls back to the base name of filePath when the header is
+// missing, invalid, or does not contain a filename.
+func fileNameFromContentDisposition(contentDisposition, filePath string) string {
+	fallback := path.Base(filePath)
+	if contentDisposition == "" {
+		return fallback
+	}
+	_, params, err := mime.ParseMediaType(contentDisposition)
+	if err != nil {
+		return fallback
+	}
+	fileName := params["filename"]
+	if fileName == "" {
+		return fallback
+	}
+	return path.Base(fileName)
 }
 
 type SlimLinks struct {
