@@ -1,6 +1,18 @@
 package gitee
 
-import "testing"
+import (
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/google/go-github/v45/github"
+
+	"github.com/konflux-ci/build-service/pkg/boerrors"
+)
 
 func TestGetBaseUrl(t *testing.T) {
 	var params = []struct {
@@ -194,6 +206,131 @@ func TestExtractRepoOwnerAndName(t *testing.T) {
 			}
 			if owner != tt.wantOwner || repo != tt.wantRepo {
 				t.Fatalf("got owner %q and repository %q, want owner %q and repository %q", owner, repo, tt.wantOwner, tt.wantRepo)
+			}
+		})
+	}
+}
+
+func giteeAPIError(t *testing.T, message string) *github.ErrorResponse {
+	t.Helper()
+	response := &http.Response{
+		StatusCode: http.StatusUnauthorized,
+		Header:     http.Header{"Content-Type": []string{"application/json"}},
+		Body:       io.NopCloser(strings.NewReader(fmt.Sprintf(`{"message":%q}`, message))),
+		Request:    httptest.NewRequest(http.MethodGet, "https://gitee.com/api/v5/repos/owner/repo", nil),
+	}
+	originErr, ok := github.CheckResponse(response).(*github.ErrorResponse)
+	if !ok {
+		t.Fatalf("expected *github.ErrorResponse, got %T", originErr)
+	}
+	return originErr
+}
+
+func TestIsGiteeInsufficientScopeError(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{
+			name: "missing projects scope",
+			err:  giteeAPIError(t, "401 Unauthorized: no 'projects' scope"),
+			want: true,
+		},
+		{
+			name: "different missing scope",
+			err:  giteeAPIError(t, "401 Unauthorized: no 'pull_requests' scope"),
+			want: true,
+		},
+		{
+			name: "empty scope",
+			err:  giteeAPIError(t, "401 Unauthorized: no '' scope"),
+			want: false,
+		},
+		{
+			name: "different status",
+			err:  giteeAPIError(t, "403 Forbidden: no 'projects' scope"),
+			want: false,
+		},
+		{
+			name: "wrapped Gitee API error",
+			err:  fmt.Errorf("wrapped: %w", giteeAPIError(t, "401 Unauthorized: no 'projects' scope")),
+			want: true,
+		},
+		{
+			name: "unauthorized",
+			err:  giteeAPIError(t, "401 Unauthorized: Access token is invalid"),
+			want: false,
+		},
+		{
+			name: "non Gitee API error",
+			err:  errors.New("401 Unauthorized: no 'projects' scope"),
+			want: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := isGiteeInsufficientScopeError(tt.err); got != tt.want {
+				t.Errorf("isGiteeInsufficientScopeError() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRefineGitHostingServiceError(t *testing.T) {
+	originErr := errors.New("original error")
+
+	tests := []struct {
+		name         string
+		response     *http.Response
+		originErr    error
+		wantErrorID  boerrors.BOErrorId
+		wantOriginal bool
+	}{
+		{
+			name:        "401 unauthorized",
+			response:    &http.Response{StatusCode: http.StatusUnauthorized},
+			originErr:   giteeAPIError(t, "401 Unauthorized: Access token is invalid"),
+			wantErrorID: boerrors.EGiteeTokenUnauthorized,
+		},
+		{
+			name:        "401 insufficient scope",
+			response:    &http.Response{StatusCode: http.StatusUnauthorized},
+			originErr:   giteeAPIError(t, "401 Unauthorized: no 'projects' scope"),
+			wantErrorID: boerrors.EGiteeTokenInsufficientScope,
+		},
+		{
+			name:        "403 insufficient scope",
+			response:    &http.Response{StatusCode: http.StatusForbidden},
+			originErr:   originErr,
+			wantErrorID: boerrors.EGiteeTokenInsufficientScope,
+		},
+		{
+			name:         "other status returns original error",
+			response:     &http.Response{StatusCode: http.StatusInternalServerError},
+			originErr:    originErr,
+			wantOriginal: true,
+		},
+		{
+			name:         "nil response returns original error",
+			response:     nil,
+			originErr:    originErr,
+			wantOriginal: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := refineGitHostingServiceError(tt.response, tt.originErr)
+			if tt.wantOriginal {
+				if err != tt.originErr {
+					t.Fatalf("expected original error, got %T", err)
+				}
+				return
+			}
+			if !boerrors.IsBuildOpError(err, tt.wantErrorID) {
+				t.Fatalf("expected BuildOpError with id %d, got %T", tt.wantErrorID, err)
 			}
 		})
 	}

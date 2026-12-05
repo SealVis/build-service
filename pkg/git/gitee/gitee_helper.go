@@ -23,9 +23,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"net/url"
+
+	"github.com/google/go-github/v45/github"
 
 	"github.com/konflux-ci/build-service/pkg/boerrors"
 	gp "github.com/konflux-ci/build-service/pkg/git/gitprovider"
@@ -85,37 +88,43 @@ func GetBaseUrl(repoUrl string) (string, error) {
 		return "", MissingHostError{repoUrl}
 	}
 
-	// The gitlab client library expects the base url to have a tailing slash
+	// The Gitee client library expects the base url to have a trailing slash
 	return fmt.Sprintf("%s://%s/", url.Scheme, url.Host), nil
 }
 
-// refineGitHostingServiceError generates expected permanent error from GitHub response.
+// refineGitHostingServiceError generates expected permanent error from Gitee response.
 // If no one is detected, the original error will be returned.
-// refineGitHostingServiceError should be called just after every GitHub API call.
+// refineGitHostingServiceError should be called just after every Gitee API call.
 func refineGitHostingServiceError(response *http.Response, originErr error) error {
-	// go-gitlab APIs do not return a http.Response object if the error is not related to an HTTP request.
 	if response == nil {
-		// This is one of auth errors net/http: invalid header field value for \"Private-Token\"
-		if strings.Contains(originErr.Error(), "The provided authorization grant is invalid") || strings.Contains(originErr.Error(), "401 Unauthorized") || strings.Contains(originErr.Error(), "Private-Token") {
-			return boerrors.NewBuildOpError(boerrors.EGitLabTokenUnauthorized, originErr)
-		}
-		if strings.Contains(originErr.Error(), "403 Forbidden - Your account has been blocked") {
-			return boerrors.NewBuildOpError(boerrors.EGitLabTokenBlockedAccount, originErr)
-
-		}
-		if strings.Contains(originErr.Error(), "403 Forbidden") {
-			return boerrors.NewBuildOpError(boerrors.EGitLabTokenInsufficientScope, originErr)
-		}
 		return originErr
 	}
 	switch response.StatusCode {
-	case 401:
-		return boerrors.NewBuildOpError(boerrors.EGitLabTokenUnauthorized, originErr)
-	case 403:
-		return boerrors.NewBuildOpError(boerrors.EGitLabTokenInsufficientScope, originErr)
+	case http.StatusUnauthorized:
+		if isGiteeInsufficientScopeError(originErr) {
+			return boerrors.NewBuildOpError(boerrors.EGiteeTokenInsufficientScope, originErr)
+		}
+		return boerrors.NewBuildOpError(boerrors.EGiteeTokenUnauthorized, originErr)
+	case http.StatusForbidden:
+		return boerrors.NewBuildOpError(boerrors.EGiteeTokenInsufficientScope, originErr)
 	default:
 		return originErr
 	}
+}
+
+// giteeInsufficientScopePattern matches Gitee API error messages indicating that
+// the access token lacks the required scope, e.g. "401 Unauthorized: no 'projects' scope".
+var giteeInsufficientScopePattern = regexp.MustCompile(`^401 Unauthorized: no '[^']+' scope$`)
+
+// isGiteeInsufficientScopeError reports whether the error returned by the Gitee API
+// indicates that the access token lacks the required scope. Gitee responds with 401
+// in this case as well, e.g. "401 Unauthorized: no 'projects' scope".
+func isGiteeInsufficientScopeError(err error) bool {
+	var errorResponse *github.ErrorResponse
+	if !errors.As(err, &errorResponse) {
+		return false
+	}
+	return giteeInsufficientScopePattern.MatchString(errorResponse.Message)
 }
 
 func (g *GiteeClient) getBranch(owner, repo, branchName string) (*gitee.Branch, error) {
