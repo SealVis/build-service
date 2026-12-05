@@ -71,14 +71,6 @@ func extractRepoOwnerAndName(repoUrl string) (string, string, error) {
 	return parts[0], parts[1], nil
 }
 
-func getProjectPathFromRepoUrl(repoUrl string) (string, error) {
-	url, err := url.Parse(repoUrl)
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimPrefix(strings.TrimSuffix(url.Path, ".git"), "/"), nil
-}
-
 func GetBaseUrl(repoUrl string) (string, error) {
 	url, err := url.Parse(repoUrl)
 	if err != nil {
