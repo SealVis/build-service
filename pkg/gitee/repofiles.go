@@ -46,10 +46,10 @@ func (s *RepositoryFilesService) GetRawFile(ctx context.Context, owner, repo, pa
 	}
 
 	var headerVal string
-	headerVal = resp.Header.Get("content-disposition")
+	headerVal = resp.Header.Get("Content-Disposition")
 	fileName := strings.TrimPrefix(headerVal, "attachment; ")
 	fileName = strings.Split(fileName, "=")[1]
-	headerVal = resp.Header.Get("content-length")
+	headerVal = resp.Header.Get("Content-Length")
 	contentLength, err := strconv.ParseInt(headerVal, 10, 64)
 	if err != nil {
 		return nil, resp, errors.New("invalid content-length: " + headerVal)
