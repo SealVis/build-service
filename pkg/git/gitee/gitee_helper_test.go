@@ -171,3 +171,85 @@ func TestGetHostFromRepoUrlMissingHost(t *testing.T) {
 		})
 	}
 }
+
+func TestExtractRepoOwnerAndName(t *testing.T) {
+	tests := []struct {
+		name       string
+		repoUrl    string
+		wantOwner  string
+		wantRepo   string
+		wantErr    bool
+		wantErrMsg string
+	}{
+		{
+			name:      "basic repository URL",
+			repoUrl:   "https://gitee.com/owner/repo",
+			wantOwner: "owner",
+			wantRepo:  "repo",
+		},
+		{
+			name:      "repository URL with .git suffix",
+			repoUrl:   "https://gitee.com/owner/repo.git",
+			wantOwner: "owner",
+			wantRepo:  "repo",
+		},
+		{
+			name:      "repository URL with trailing slash",
+			repoUrl:   "https://gitee.com/owner/repo/",
+			wantOwner: "owner",
+			wantRepo:  "repo",
+		},
+		{
+			name:      "repository URL with .git suffix and trailing slash",
+			repoUrl:   "https://gitee.com/owner/repo.git/",
+			wantOwner: "owner",
+			wantRepo:  "repo",
+		},
+		{
+			name:       "repository URL without repository name",
+			repoUrl:    "https://gitee.com/owner",
+			wantErr:    true,
+			wantErrMsg: "multiple path components in repository URL",
+		},
+		{
+			name:       "repository URL with nested path",
+			repoUrl:    "https://gitee.com/owner/repo/subdir",
+			wantErr:    true,
+			wantErrMsg: "multiple path components in repository URL",
+		},
+		{
+			name:       "empty repository URL",
+			repoUrl:    "",
+			wantErr:    true,
+			wantErrMsg: "multiple path components in repository URL",
+		},
+		{
+			name:    "invalid repository URL",
+			repoUrl: "http!!://abc",
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			owner, repo, err := extractRepoOwnerAndName(tt.repoUrl)
+
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("expected an error, got owner %q and repository %q", owner, repo)
+				}
+				if tt.wantErrMsg != "" && err.Error() != tt.wantErrMsg {
+					t.Fatalf("expected error %q, got %q", tt.wantErrMsg, err.Error())
+				}
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if owner != tt.wantOwner || repo != tt.wantRepo {
+				t.Fatalf("got owner %q and repository %q, want owner %q and repository %q", owner, repo, tt.wantOwner, tt.wantRepo)
+			}
+		})
+	}
+}
