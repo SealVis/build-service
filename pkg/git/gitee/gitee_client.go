@@ -33,8 +33,6 @@ var NewGiteeClient func(accessToken, baseUrl string) (*GiteeClient, error) = new
 // NewGiteeClientWithOptions can be mocked in tests.
 var NewGiteeClientWithOptions func(accessToken, baseUrl string, opts gitee.ClientOptions) (*GiteeClient, error) = newGiteeClientWithOptions
 
-// var NewGiteeClientWithBasicAuth func(username, password, baseUrl string) (*GiteeClient, error) = newGiteeClientWithBasicAuth
-
 var _ gp.GitProviderClient = (*GiteeClient)(nil)
 
 type GiteeClient struct {
@@ -389,16 +387,3 @@ func newGiteeClientWithOptions(accessToken, baseUrl string, opts gitee.ClientOpt
 	gc.client = gitee.NewClientWithOptions(accessToken, baseUrl, opts)
 	return gc, nil
 }
-
-// func newGiteeClientWithBasicAuth(username, password, baseUrl string) (*GiteeClient, error) {
-// 	glc := &GiteeClient{}
-// 	// FIXME:
-// 	c, err := github.NewBasicAuthClient(username, password, gitlab.WithBaseURL(baseUrl))
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	c.UserAgent = common.BuildServiceUserAgent
-// 	glc.client = c
-
-// 	return glc, nil
-// }
