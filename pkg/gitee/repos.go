@@ -95,12 +95,11 @@ func (r *Repository) GetDefaultBranch() string {
 	return *r.DefaultBranch
 }
 
-type MyRepositoriesService struct {
-	*github.RepositoriesService
+type RepositoriesService struct {
 	client *Client
 }
 
-func (s *MyRepositoriesService) Get(ctx context.Context, owner, repo string) (*Repository, *github.Response, error) {
+func (s *RepositoriesService) Get(ctx context.Context, owner, repo string) (*Repository, *github.Response, error) {
 	u := fmt.Sprintf("repos/%v/%v", owner, repo)
 	req, err := s.client.NewRequest("GET", u, nil)
 	if err != nil {
@@ -152,7 +151,7 @@ func (r *CompareResult) GetFiles() []File {
 
 // Compare compares changes between specified head and base branches.
 // Reference: https://gitee.com/api/v5/swagger#/getV5ReposOwnerRepoCompareBase...Head
-func (s *MyRepositoriesService) Compare(ctx context.Context, owner, repo, base, head string, opts *CompareOptions) (*CompareResult, *github.Response, error) {
+func (s *RepositoriesService) Compare(ctx context.Context, owner, repo, base, head string, opts *CompareOptions) (*CompareResult, *github.Response, error) {
 	endpointUrl, _ := url.Parse(fmt.Sprintf("repos/%v/%v/compare/%v...%v", owner, repo, base, head))
 	params, err := query.Values(opts)
 	if err != nil {

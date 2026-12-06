@@ -35,7 +35,7 @@ type Client struct {
 	*github.Client // Drop this one day
 
 	BranchesService        *BranchesService
-	RepositoriesService    *MyRepositoriesService
+	RepositoriesService    *RepositoriesService
 	RepositoryFilesService *RepositoryFilesService
 	PullRequestsService    *PullRequestsService
 	WebhooksService        *WebhooksService
@@ -81,7 +81,7 @@ func NewClientWithOptions(token, baseUrl string, opts ClientOptions) *Client {
 	}
 	c.BaseURL = apiBaseUrl
 	c.UploadURL = apiBaseUrl
-	c.RepositoriesService = &MyRepositoriesService{client: c}
+	c.RepositoriesService = &RepositoriesService{client: c}
 	c.BranchesService = &BranchesService{client: c}
 	c.RepositoryFilesService = &RepositoryFilesService{client: c}
 	c.PullRequestsService = &PullRequestsService{client: c}
