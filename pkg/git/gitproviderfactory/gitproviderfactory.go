@@ -23,6 +23,7 @@ import (
 	"github.com/konflux-ci/build-service/pkg/boerrors"
 	"github.com/konflux-ci/build-service/pkg/common"
 	"github.com/konflux-ci/build-service/pkg/git/forgejo"
+	"github.com/konflux-ci/build-service/pkg/git/gitee"
 	"github.com/konflux-ci/build-service/pkg/git/github"
 	"github.com/konflux-ci/build-service/pkg/git/gitlab"
 	"github.com/konflux-ci/build-service/pkg/git/gitprovider"
@@ -134,6 +135,29 @@ func createGitClient(gitClientConfig GitClientConfig) (gitprovider.GitProviderCl
 		}
 		return nil, boerrors.NewBuildOpError(boerrors.EForgejoSecretTypeNotSupported,
 			fmt.Errorf("failed to create git client: unsupported secret data. Expected username/password or token"))
+
+	case "gitee":
+		if isAppUsed {
+			return nil, boerrors.NewBuildOpError(boerrors.EGiteeGitAppNotSupported,
+				fmt.Errorf("gitee does not support GitHub-style applications"))
+		}
+		baseUrl, err := gitee.GetBaseUrl(gitClientConfig.RepoUrl)
+		if err != nil {
+			return nil, err
+		}
+		if usernameExists && passwordExists {
+			return nil, boerrors.NewBuildOpError(boerrors.EGiteeBasicAuthNotSupported,
+				fmt.Errorf("failed to create git client: Basic authentication with username/password is not yet supported by gitee package"))
+		}
+		if !usernameExists && passwordExists {
+			return gitee.NewGiteeClient(string(password), baseUrl)
+		}
+		if sshKeyExists {
+			return nil, boerrors.NewBuildOpError(boerrors.EGiteeSecretTypeNotSupported,
+				fmt.Errorf("failed to create git client: Gitee ssh key authentication not yet supported"))
+		}
+		return nil, boerrors.NewBuildOpError(boerrors.EGiteeSecretTypeNotSupported,
+			fmt.Errorf("failed to create git client: unsupported secret data. Expected token"))
 
 	default:
 		return nil, boerrors.NewBuildOpError(boerrors.EUnknownGitProvider, fmt.Errorf("git provider %s is not supported", gitProvider))

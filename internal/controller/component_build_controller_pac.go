@@ -1344,7 +1344,7 @@ func validateGitSourceUrlOldModel(component compapiv1alpha1.Component, gitProvid
 
 // getGitProvider returns git provider name based on the repository url or the git-provider annotation
 func getGitProvider(component compv1alpha1.Component) (string, error) {
-	allowedGitProviders := []string{"github", "gitlab", "forgejo"}
+	allowedGitProviders := []string{"github", "gitlab", "forgejo", "gitee"}
 	if component.Spec.Source.GitURL == "" {
 		return "", boerrors.NewBuildOpError(boerrors.EWrongGitSourceUrl, fmt.Errorf("git source URL is not set for %s Component in %s namespace", component.Name, component.Namespace))
 	}
@@ -1396,7 +1396,7 @@ func getGitProvider(component compv1alpha1.Component) (string, error) {
 // TODO remove after only new model is used and old model is gone
 // getGitProviderOldModel returns git provider name based on the repository url or the git-provider annotation
 func getGitProviderOldModel(component compapiv1alpha1.Component) (string, error) {
-	allowedGitProviders := []string{"github", "gitlab", "forgejo"}
+	allowedGitProviders := []string{"github", "gitlab", "forgejo", "gitee"}
 	if component.Spec.Source.GitSource == nil {
 		return "", boerrors.NewBuildOpError(boerrors.EWrongGitSourceUrl, fmt.Errorf("git source URL is not set for %s Component in %s namespace", component.Name, component.Namespace))
 	}
