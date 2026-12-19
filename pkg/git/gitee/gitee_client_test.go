@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/konflux-ci/build-service/pkg/boerrors"
-	lowlevel "github.com/konflux-ci/build-service/pkg/gitee"
+	giteeapi "github.com/tkdchen/gitee-gogo/gitee"
 )
 
 type roundTripperFunc func(*http.Request) (*http.Response, error)
@@ -79,7 +79,7 @@ func TestNewGiteeClientWithOptionsUsesProvidedHTTPClient(t *testing.T) {
 		}, nil
 	})}
 
-	client, err := NewGiteeClientWithOptions("secret-token", "https://gitee.example.com/", lowlevel.ClientOptions{HttpClient: httpClient})
+	client, err := NewGiteeClientWithOptions("secret-token", "https://gitee.example.com/", giteeapi.ClientOptions{HttpClient: httpClient})
 	if err != nil {
 		t.Fatalf("failed to create gitee client: %v", err)
 	}
@@ -94,7 +94,7 @@ func TestNewGiteeClientWithOptionsUsesProvidedHTTPClient(t *testing.T) {
 	if got, want := authorization, "token secret-token"; got != want {
 		t.Errorf("got Authorization header %q, want %q", got, want)
 	}
-	if got, want := requestPath, lowlevel.APIVersionPrefix+"repos/owner/repo"; got != want {
+	if got, want := requestPath, giteeapi.APIVersionPrefix+"repos/owner/repo"; got != want {
 		t.Errorf("got request path %q, want %q", got, want)
 	}
 }

@@ -28,11 +28,9 @@ import (
 
 	"net/url"
 
-	"github.com/google/go-github/v45/github"
-
 	"github.com/konflux-ci/build-service/pkg/boerrors"
 	gp "github.com/konflux-ci/build-service/pkg/git/gitprovider"
-	"github.com/konflux-ci/build-service/pkg/gitee"
+	"github.com/tkdchen/gitee-gogo/gitee"
 )
 
 type FailedToParseUrlError struct {
@@ -120,7 +118,7 @@ var giteeInsufficientScopePattern = regexp.MustCompile(`^401 Unauthorized: no '[
 // indicates that the access token lacks the required scope. Gitee responds with 401
 // in this case as well, e.g. "401 Unauthorized: no 'projects' scope".
 func isGiteeInsufficientScopeError(err error) bool {
-	var errorResponse *github.ErrorResponse
+	var errorResponse *gitee.ErrorResponse
 	if !errors.As(err, &errorResponse) {
 		return false
 	}

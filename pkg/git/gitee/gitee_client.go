@@ -24,7 +24,7 @@ import (
 
 	"github.com/konflux-ci/build-service/pkg/boerrors"
 	gp "github.com/konflux-ci/build-service/pkg/git/gitprovider"
-	"github.com/konflux-ci/build-service/pkg/gitee"
+	"github.com/tkdchen/gitee-gogo/gitee"
 )
 
 // NewGiteeClient can be mocked in tests.
