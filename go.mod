@@ -168,3 +168,7 @@ require (
 )
 
 replace k8s.io/client-go => k8s.io/client-go v0.35.0
+
+// TODO: Re-evaluate whether this replace is still necessary after upgrading github.com/tektoncd/pipeline.
+// The pseudo-version exists only in the tektoncd fork, and replace directives in dependency modules are ignored.
+replace github.com/ahmetb/gen-crd-api-reference-docs => github.com/tektoncd/ahmetb-gen-crd-api-reference-docs v0.3.1-0.20260316152250-6bbddc29119c
