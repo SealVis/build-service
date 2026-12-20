@@ -116,7 +116,7 @@ func (g *GiteeClient) EnsurePaCMergeRequest(repoUrl string, d *gp.MergeRequestDa
 			return g.EnsurePaCMergeRequest(repoUrl, d)
 		}
 
-		return g.createMergeRequestWithinRepository(owner, repo, d.BranchName, d.BaseBranchName, d.Title, d.Text)
+		return g.createPullRequestWithinRepository(owner, repo, d.BranchName, d.BaseBranchName, d.Title, d.Text)
 	} else {
 		// Need to create branch and MR with Pipelines as Code configuration
 		err = g.createBranch(owner, repo, d.BranchName, d.BaseBranchName)
@@ -129,8 +129,99 @@ func (g *GiteeClient) EnsurePaCMergeRequest(repoUrl string, d *gp.MergeRequestDa
 			return "", err
 		}
 
-		return g.createMergeRequestWithinRepository(owner, repo, d.BranchName, d.BaseBranchName, d.Title, d.Text)
+		return g.createPullRequestWithinRepository(owner, repo, d.BranchName, d.BaseBranchName, d.Title, d.Text)
 	}
+}
+
+// EnsureMigrationMergeRequest creates or updates existing merge request with the given files.
+// Returns the merge request web URL.
+// If there is no error and web URL is empty, it means that the merge request is not needed (base branch is up to date).
+// TODO remove after only new model is used and old model is gone
+func (g *GiteeClient) EnsureMigrationMergeRequest(repoUrl string, d *gp.MergeRequestData) (webUrl string, err error) {
+	owner, repo, err := extractRepoOwnerAndName(repoUrl)
+	if err != nil {
+		return "", err
+	}
+
+	baseBranchExists, err := g.branchExist(owner, repo, d.BaseBranchName)
+	if err != nil {
+		return "", err
+	}
+	if !baseBranchExists {
+		return "", boerrors.NewBuildOpError(boerrors.EGiteeBranchDoesntExist, fmt.Errorf("base branch '%s' does not exist", d.BaseBranchName))
+	}
+
+	// Check if files are already up to date in base branch
+	baseFilesUpToDate, err := g.filesUpToDate(owner, repo, d.BaseBranchName, d.Files)
+	if err != nil {
+		return "", err
+	}
+	if baseFilesUpToDate {
+		// Migration is already applied in the base branch
+		return "", nil
+	}
+
+	// Check if PR branch exists
+	prBranchExists, err := g.branchExist(owner, repo, d.BranchName)
+	if err != nil {
+		return "", err
+	}
+
+	if prBranchExists {
+		// Branch exists, check if files are up to date
+		branchFilesUpToDate, err := g.filesUpToDate(owner, repo, d.BranchName, d.Files)
+		if err != nil {
+			return "", err
+		}
+		if !branchFilesUpToDate {
+			// Don't commit on top of the branch's own (possibly stale) history: the branch may have
+			// diverged from the base branch in ways that make a clean commit impossible (e.g. a path
+			// we need to delete/rename on top of it no longer exists there). Content is always fully
+			// regenerated from the base branch's current state anyway, so just recreate the branch.
+			if _, err := g.deleteBranch(owner, repo, d.BranchName); err != nil {
+				return "", fmt.Errorf(
+					"error on deleting branch %s while ensuring migration merge request, delete it manually: %w", d.BranchName, err)
+			}
+			return g.EnsureMigrationMergeRequest(repoUrl, d)
+		}
+
+		pr, err := g.findPullRequestByBranches(owner, repo, d.BranchName, d.BaseBranchName)
+		if err != nil {
+			return "", err
+		}
+		if pr != nil {
+			return pr.GetHtmlURL(), nil
+		}
+
+		// Check if there's a diff between branches
+		diffExists, err := g.diffNotEmpty(owner, repo, d.BranchName, d.BaseBranchName)
+		if err != nil {
+			return "", err
+		}
+		if !diffExists {
+			// No diff - the branch was already merged and not deleted, and the files now look stale in
+			// base again (e.g. changed by another commit after the merge) - delete the stale branch and
+			// recurse to recreate it from scratch with current content.
+			if _, err := g.deleteBranch(owner, repo, d.BranchName); err != nil {
+				return "", fmt.Errorf(
+					"error on deleting branch %s while ensuring migration merge request, delete it manually: %w", d.BranchName, err)
+			}
+			return g.EnsureMigrationMergeRequest(repoUrl, d)
+		}
+
+		return g.createPullRequestWithinRepository(owner, repo, d.BranchName, d.BaseBranchName, d.Title, d.Text)
+	}
+
+	// Branch doesn't exist - create it
+	if err := g.createBranch(owner, repo, d.BranchName, d.BaseBranchName); err != nil {
+		return "", err
+	}
+
+	if err := g.commitFilesIntoBranch(owner, repo, d.BranchName, d.CommitMessage, d.AuthorName, d.AuthorEmail, d.SignedOff, d.Files); err != nil {
+		return "", err
+	}
+
+	return g.createPullRequestWithinRepository(owner, repo, d.BranchName, d.BaseBranchName, d.Title, d.Text)
 }
 
 // UndoPaCMergeRequest creates or updates existing Pipelines as Code configuration removal merge request.
@@ -187,7 +278,7 @@ func (g *GiteeClient) UndoPaCMergeRequest(repoUrl string, d *gp.MergeRequestData
 		return "", err
 	}
 
-	return g.createMergeRequestWithinRepository(owner, repo, d.BranchName, d.BaseBranchName, d.Title, d.Text)
+	return g.createPullRequestWithinRepository(owner, repo, d.BranchName, d.BaseBranchName, d.Title, d.Text)
 }
 
 // FindUnmergedPaCMergeRequest searches for existing Pipelines as Code configuration proposal merge request
@@ -367,6 +458,17 @@ func (g *GiteeClient) IsRepositoryPublic(repoUrl string) (bool, error) {
 func (g *GiteeClient) GetBrowseRepositoryAtShaLink(repoUrl, sha string) string {
 	repoUrl = strings.TrimSuffix(strings.TrimSuffix(repoUrl, ".git"), "/")
 	return fmt.Sprintf("%s/tree/%s", repoUrl, sha)
+}
+
+// GetFilesFromDirectory returns list of files existing in the given directory of the given branch of the repository.
+// TODO remove after only new model is used and old model is gone
+func (g *GiteeClient) GetFilesFromDirectory(repoUrl, branchName, directoryPath string) ([]gp.RepositoryFile, error) {
+	owner, repo, err := extractRepoOwnerAndName(repoUrl)
+	if err != nil {
+		return nil, err
+	}
+
+	return g.filesInDirectory(owner, repo, branchName, directoryPath)
 }
 
 func (g *GiteeClient) GetConfiguredGitAppName() (string, string, int64, error) {

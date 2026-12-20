@@ -14,7 +14,7 @@ require (
 	github.com/onsi/gomega v1.38.2
 	github.com/openshift/api v0.0.0-20221013123534-96eec44e1979
 	github.com/prometheus/client_golang v1.23.2
-	github.com/tkdchen/gitee-gogo v0.0.0-20261219090600-d9a20d54e4c5
+	github.com/tkdchen/gitee-gogo v0.0.0-20261220104239-e881db97ab87
 	github.com/xanzy/go-gitlab v0.108.0
 	go.uber.org/zap v1.27.1
 	golang.org/x/oauth2 v0.36.0

@@ -343,7 +343,7 @@ func (g *GiteeClient) findMergeRequestByBranches(owner, repo, branch, targetBran
 	}
 }
 
-func (g *GiteeClient) createMergeRequestWithinRepository(owner, repo, branchName, baseBranchName, mrTitle, mrText string) (string, error) {
+func (g *GiteeClient) createPullRequestWithinRepository(owner, repo, branchName, baseBranchName, mrTitle, mrText string) (string, error) {
 	opts := &gitee.PullRequestCreationOptions{
 		Title: &mrTitle,
 		Body:  &mrText,
@@ -352,6 +352,9 @@ func (g *GiteeClient) createMergeRequestWithinRepository(owner, repo, branchName
 	}
 	pr, resp, err := g.client.PullRequestsService.Create(g.ctx, owner, repo, opts)
 	if err != nil {
+		if resp == nil {
+			return "", err
+		}
 		return "", refineGitHostingServiceError(resp.Response, err)
 	}
 	return pr.GetHtmlURL(), nil
@@ -462,4 +465,65 @@ func CheckGitUrlError(err error) error {
 		return boerrors.NewBuildOpError(boerrors.ENotExistGitSourceUrl, fmt.Errorf("git source URL host is invalid or repository doesn't exist"))
 	}
 	return err
+}
+
+// findPullRequestByBranches searches for a PR within repository by head and base branches
+func (g *GiteeClient) findPullRequestByBranches(owner, repo, headBranch, baseBranch string) (*gitee.PullRequest, error) {
+	opts := &gitee.PullRequestsListOptions{
+		State:   gitee.String(gitee.PullRequestStateOpen),
+		Page:    gitee.Int(1),
+		PerPage: gitee.Int(100),
+	}
+
+	prs, resp, err := g.client.PullRequestsService.List(g.ctx, owner, repo, opts)
+	if err != nil {
+		if resp == nil {
+			return nil, fmt.Errorf("error on making http request %w", err)
+		}
+		return nil, refineGitHostingServiceError(resp.Response, err)
+	}
+
+	// Filter by head and base branches
+	var matchingPRs []*gitee.PullRequest
+	for _, pr := range prs {
+		if pr.Head != nil && pr.Base != nil {
+			if *pr.Head.Ref == headBranch && *pr.Base.Ref == baseBranch {
+				matchingPRs = append(matchingPRs, pr)
+			}
+		}
+	}
+
+	switch len(matchingPRs) {
+	case 0:
+		return nil, nil
+	case 1:
+		return matchingPRs[0], nil
+	default:
+		return nil, fmt.Errorf("found %d pull requests for head=%s base=%s, expected 0 or 1", len(matchingPRs), headBranch, baseBranch)
+	}
+}
+
+// TODO remove after only new model is used and old model is gone
+// filesInDirectory returns all files existing under the specified directory.
+func (g *GiteeClient) filesInDirectory(owner, repo, branchName, directoryPath string) ([]gp.RepositoryFile, error) {
+	var files []gp.RepositoryFile
+
+	entities, resp, err := g.client.RepositoryFilesService.ListDirectory(g.ctx, owner, repo, directoryPath, branchName)
+	if err != nil {
+		if resp == nil {
+			return nil, err
+		}
+		if resp.StatusCode == 404 {
+			return files, nil
+		}
+		return files, refineGitHostingServiceError(resp.Response, err)
+	}
+
+	for _, dirEntity := range entities {
+		if dirEntity.GetType() == gitee.DirectoryEntityFile {
+			files = append(files, gp.RepositoryFile{FullPath: dirEntity.GetPath()})
+		}
+	}
+
+	return files, nil
 }
