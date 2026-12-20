@@ -471,8 +471,8 @@ func CheckGitUrlError(err error) error {
 func (g *GiteeClient) findPullRequestByBranches(owner, repo, headBranch, baseBranch string) (*gitee.PullRequest, error) {
 	opts := &gitee.PullRequestsListOptions{
 		State:   gitee.String(gitee.PullRequestStateOpen),
-		Page:    gitee.Int(1),
-		PerPage: gitee.Int(100),
+		Page:    new(1),
+		PerPage: new(100),
 	}
 
 	prs, resp, err := g.client.PullRequestsService.List(g.ctx, owner, repo, opts)
